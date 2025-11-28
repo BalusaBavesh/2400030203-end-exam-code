@@ -1,0 +1,258 @@
+import React, { useState, useEffect } from "react";
+
+export default function StudentNotesApp() {
+  const STORAGE_KEY = "student_notes_v1";
+
+  const [notes, setNotes] = useState([]);
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [editingId, setEditingId] = useState(null);
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) setNotes(JSON.parse(raw));
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+  }, [notes]);
+
+  const resetForm = () => {
+    setTitle("");
+    setContent("");
+    setEditingId(null);
+  };
+
+  const createId = () => `${Date.now()}-${Math.random()}`;
+
+  const handleAdd = (e) => {
+    e.preventDefault();
+    if (!content.trim()) return;
+
+    if (editingId) {
+      setNotes((prev) =>
+        prev.map((n) =>
+          n.id === editingId
+            ? { ...n, title, content, updatedAt: new Date().toISOString() }
+            : n
+        )
+      );
+    } else {
+      setNotes((prev) => [
+        {
+          id: createId(),
+          title: title || "Untitled",
+          content,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+        ...prev,
+      ]);
+    }
+    resetForm();
+  };
+
+  const handleDelete = (id) => {
+    if (window.confirm("Delete this note?")) {
+      setNotes((prev) => prev.filter((n) => n.id !== id));
+    }
+  };
+
+  const filteredNotes = notes.filter((n) =>
+    n.title.toLowerCase().includes(query.toLowerCase()) ||
+    n.content.toLowerCase().includes(query.toLowerCase())
+  );
+
+  return (
+    <div
+      style={{
+        minHeight: "100vh",
+        padding: "30px",
+        background: "linear-gradient(to right, #89f7fe, #66a6ff)",
+        fontFamily: "Arial",
+      }}
+    >
+      <h1 style={{ fontSize: "42px", fontWeight: "bold", color: "#fff" }}>
+        Student Notes
+      </h1>
+      <p style={{ color: "#f9f9f9" }}>
+        Add, edit, delete notes — stored in your browser.
+      </p>
+
+      {/* Form */}
+      <form
+        onSubmit={handleAdd}
+        style={{
+          background: "#ffffff",
+          padding: "20px",
+          marginTop: "20px",
+          borderRadius: "15px",
+          boxShadow: "0px 4px 10px rgba(0,0,0,0.2)",
+        }}
+      >
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Title"
+          style={{
+            width: "100%",
+            padding: "10px",
+            borderRadius: "8px",
+            border: "1px solid #ccc",
+            marginBottom: "10px",
+          }}
+        />
+
+        <textarea
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          placeholder="Write your note here..."
+          style={{
+            width: "100%",
+            height: "100px",
+            padding: "10px",
+            borderRadius: "8px",
+            border: "1px solid #ccc",
+            marginBottom: "10px",
+          }}
+        />
+
+        <button
+          type="submit"
+          style={{
+            padding: "10px 20px",
+            background: "#007bff",
+            color: "#fff",
+            border: "none",
+            borderRadius: "8px",
+            cursor: "pointer",
+            fontWeight: "bold",
+          }}
+        >
+          {editingId ? "Update Note" : "Add Note"}
+        </button>
+
+        {editingId && (
+          <button
+            type="button"
+            onClick={resetForm}
+            style={{
+              padding: "10px 20px",
+              background: "#ff4f4f",
+              color: "#fff",
+              border: "none",
+              borderRadius: "8px",
+              cursor: "pointer",
+              fontWeight: "bold",
+              marginLeft: "10px",
+            }}
+          >
+            Cancel
+          </button>
+        )}
+      </form>
+
+      {/* Search */}
+      <div style={{ marginTop: "20px" }}>
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search notes..."
+          style={{
+            padding: "10px",
+            borderRadius: "8px",
+            border: "1px solid #ccc",
+            width: "200px",
+          }}
+        />
+
+        <button
+          onClick={() => {
+            setNotes([]);
+            localStorage.removeItem(STORAGE_KEY);
+          }}
+          style={{
+            marginLeft: "10px",
+            padding: "10px 15px",
+            background: "#ff9800",
+            color: "#fff",
+            border: "none",
+            borderRadius: "8px",
+            cursor: "pointer",
+            fontWeight: "bold",
+          }}
+        >
+          Clear All
+        </button>
+      </div>
+
+      {/* Notes Grid */}
+      <div
+        style={{
+          marginTop: "25px",
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
+          gap: "15px",
+        }}
+      >
+        {filteredNotes.length === 0 && (
+          <p style={{ color: "#fff", fontWeight: "bold" }}>No notes found.</p>
+        )}
+
+        {filteredNotes.map((note) => (
+          <div
+            key={note.id}
+            style={{
+              background: "#ffffff",
+              padding: "15px",
+              borderRadius: "12px",
+              boxShadow: "0px 4px 10px rgba(0,0,0,0.15)",
+            }}
+          >
+            <h3 style={{ fontWeight: "bold" }}>{note.title}</h3>
+            <p>{note.content}</p>
+
+            <button
+              onClick={() => {
+                setEditingId(note.id);
+                setTitle(note.title);
+                setContent(note.content);
+              }}
+              style={{
+                marginTop: "10px",
+                padding: "5px 10px",
+                borderRadius: "6px",
+                background: "#2196f3",
+                color: "white",
+                border: "none",
+                cursor: "pointer",
+                marginRight: "5px",
+              }}
+            >
+              Edit
+            </button>
+
+            <button
+              onClick={() => handleDelete(note.id)}
+              style={{
+                padding: "5px 10px",
+                borderRadius: "6px",
+                background: "#e53935",
+                color: "white",
+                border: "none",
+                cursor: "pointer",
+              }}
+            >
+              Delete
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <p style={{ marginTop: "20px", color: "white" }}>
+        Your notes stay only in this browser.
+      </p>
+    </div>
+  );
+}
